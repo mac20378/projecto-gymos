@@ -1,0 +1,168 @@
+// This is your Prisma schema file,
+// learn more about it in the docs: https://pris.ly/d/prisma-schema
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "sqlite"
+  url      = "file:./dev.db"
+}
+
+model User {
+  id    Int     @id @default(autoincrement())
+  email String  @unique
+  name  String
+  password String
+  role  String  @default("admin")
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  @@map("users")
+}
+
+model Client {
+  id              Int          @id @default(autoincrement())
+  name            String
+  email           String       @unique
+  phone           String
+  birthDate       DateTime?
+  gender          String?
+  goal            String?
+  experienceLevel String?
+  membershipType  String?
+  joinedAt        DateTime     @default(now())
+  membershipEnd   DateTime?
+  monthlyPrice    Float?
+  membershipStatus String      @default("activo")
+  status          String @default("ACTIVE")
+  lastCheckIn     DateTime?
+  checkInsLast30Days Int       @default(0)
+  averageCheckInsPerWeek Float  @default(0)
+  preferredSchedule String?
+  churnRiskScore  Int          @default(0)
+  churnRiskLevel  String       @default("bajo")
+  acquisitionSource String?
+  assignedTrainer String?
+  notes           String?
+  createdAt       DateTime     @default(now())
+  updatedAt       DateTime     @updatedAt
+
+  // Relations
+  attendances     Attendance[]
+
+  @@index([status])
+  @@index([lastCheckIn])
+  @@index([churnRiskLevel])
+  @@index([membershipStatus])
+  @@map("clients")
+}
+
+model Attendance {
+  id        Int      @id @default(autoincrement())
+  clientId  Int
+  attendedAt DateTime @default(now())
+  duration  Int?     // minutes
+  activities String? // JSON array: ['pesas', 'cardio', 'clase']
+  note      String?
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  // Relations
+  client    Client   @relation(fields: [clientId], references: [id], onDelete: Cascade)
+
+  @@index([clientId])
+  @@index([attendedAt])
+  @@map("attendances")
+}
+
+model Lead {
+  id              Int         @id @default(autoincrement())
+  name            String
+  email           String
+  phone           String
+  fitnessGoal     String
+  budget          Float
+  source          String      // instagram, google, referido, walk_in, facebook
+  status          String      @default("nuevo")
+  assignedAdvisor String?
+  conversionProbability Int   @default(30)
+  notes           String?
+  createdAt       DateTime    @default(now())
+  updatedAt       DateTime    @updatedAt
+
+  @@index([status])
+  @@index([source])
+  @@map("leads")
+}
+
+model Equipment {
+  id              Int              @id @default(autoincrement())
+  name            String
+  category        String           // cardio, pesas, maquinas, funcional, accesorios
+  brand           String?
+  model           String?
+  serialNumber    String?          @unique
+  purchaseDate    DateTime
+  warrantyEnd     DateTime?
+  price           Float?
+  status          String           @default("operativo")
+  location        String?
+  lastMaintenance DateTime?
+  nextMaintenance DateTime?
+  maintenanceIntervalDays Int      @default(30)
+  totalUsageHours Float?           @default(0)
+  notes           String?
+  createdAt       DateTime         @default(now())
+  updatedAt       DateTime         @updatedAt
+
+  // Relations
+  maintenanceHistory MaintenanceRecord[]
+
+  @@index([status])
+  @@index([category])
+  @@map("equipment")
+}
+
+model MaintenanceRecord {
+  id            Int              @id @default(autoincrement())
+  equipmentId   Int
+  type          String           // preventivo, correctivo, inspeccion
+  description   String
+  technician    String?
+  cost          Float?
+  scheduledDate DateTime
+  completedDate DateTime?
+  status        String           @default("pendiente")
+  notes         String?
+  createdAt     DateTime         @default(now())
+  updatedAt     DateTime         @updatedAt
+
+  // Relations
+  equipment     Equipment        @relation(fields: [equipmentId], references: [id], onDelete: Cascade)
+
+  @@index([equipmentId])
+  @@index([status])
+  @@map("maintenance_records")
+}
+
+model RetentionAlert {
+  id               Int           @id @default(autoincrement())
+  clientId         Int
+  clientName       String
+  type             String        // ausencia_prolongada, pago_fallido, bajo_engagement
+  severity         String        // critica, accion_requerida, informativa
+  description      String
+  daysSinceLastVisit Int?
+  recommendedAction String
+  status           String        @default("pendiente")
+  createdAt        DateTime      @default(now())
+  resolvedAt       DateTime?
+  notes            String?
+
+  @@index([status])
+  @@index([severity])
+  @@index([clientId])
+  @@map("retention_alerts")
+}
